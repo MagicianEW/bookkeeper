@@ -53,7 +53,8 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     viewModel: MainViewModel,
-    onManageRecurring: () -> Unit
+    onManageRecurring: () -> Unit,
+    onOpenLicenses: () -> Unit
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as BookkeeperApp
@@ -588,6 +589,17 @@ fun SettingsScreen(
                 PaymentMethodSettingsItem(
                     method = method,
                     onDelete = { showDeleteMethodDialog = method }
+                )
+            }
+
+            // ——— 关于 ———
+            item { SettingsSectionHeader(stringResource(R.string.about)) }
+            item {
+                SettingsItem(
+                    icon = Icons.Default.Description,
+                    title = stringResource(R.string.license_entry),
+                    subtitle = stringResource(R.string.license_entry_subtitle),
+                    onClick = onOpenLicenses
                 )
             }
         }

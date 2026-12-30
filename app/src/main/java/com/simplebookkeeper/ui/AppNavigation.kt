@@ -162,8 +162,12 @@ fun MainNavHost(
         composable(Screen.Settings.route) {
             SettingsScreen(
                 viewModel = viewModel,
-                onManageRecurring = { navController.navigate("recurring_management") }
+                onManageRecurring = { navController.navigate("recurring_management") },
+                onOpenLicenses = { navController.navigate("licenses") }
             )
+        }
+        composable("licenses") {
+            LicenseScreen(onBack = { navController.popBackStack() })
         }
         composable("recurring_management") {
             RecurringManagementScreen(

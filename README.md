@@ -233,4 +233,14 @@ app/src/main/java/com/simplebookkeeper/
 
 ---
 
+## 📄 许可证
+
+本项目采用 **MIT + NO CLAUDE License (MITNC-1.0)**，全文见 [LICENSE](LICENSE)。
+
+- 允许自由使用、修改、合并、发布、分发、再许可与销售；**Anthropic, PBC 及其关联方不在授权范围内**（详见 LICENSE 第 2 节）。
+- 再分发或发布衍生作品时，须随附版权声明、许可声明与第 2 节全文。应用内 **设置 → 关于 → 开源许可** 可查看完整许可文本，`assets/LICENSE` 随 APK 一并分发。
+- 第三方组件按其各自许可分发：SQLCipher for Android（Community Edition，BSD-style）、SQLite（公有领域）、OpenSSL（Apache-2.0 / OpenSSL 双许可）、AndroidX / Kotlin / OkHttp / Zip4j（Apache-2.0），声明见 [THIRD_PARTY_NOTICES.txt](app/src/main/assets/THIRD_PARTY_NOTICES.txt)。
+
+---
+
 *本项目为个人使用工具，不收集任何用户数据。*

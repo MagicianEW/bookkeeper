@@ -318,4 +318,11 @@
     <string name="recurring_next_payment_date">Next payment date</string>
     <string name="recurring_edit_date_hint">Changing the date updates the day of every future cycle. If the chosen date is in the past, the next cycle will be used.</string>
     <string name="recurring_stop">Stop</string>
+
+    <!-- Open-source licenses -->
+    <string name="license_entry">Open-source licenses</string>
+    <string name="license_entry_subtitle">Application license and third-party notices</string>
+    <string name="license_section_app">Application license</string>
+    <string name="license_section_third_party">Third-party notices</string>
+    <string name="license_load_failed">Unable to read license text</string>
 </resources>

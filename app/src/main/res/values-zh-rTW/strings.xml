@@ -318,4 +318,11 @@
     <string name="recurring_next_payment_date">下次收/付款日期</string>
     <string name="recurring_edit_date_hint">修改日期將同步調整後續每期的收/付款日；若所選日期已過，則從下一週期開始</string>
     <string name="recurring_stop">終止</string>
+
+    <!-- 開源授權 -->
+    <string name="license_entry">開源授權</string>
+    <string name="license_entry_subtitle">應用授權與第三方元件聲明</string>
+    <string name="license_section_app">本應用授權</string>
+    <string name="license_section_third_party">第三方元件聲明</string>
+    <string name="license_load_failed">無法讀取授權文字</string>
 </resources>
