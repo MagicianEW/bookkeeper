@@ -2,7 +2,7 @@
 
 > 一款轻量、简洁、注重隐私的 Android 个人记账应用，支持收入/支出管理、储蓄追踪、WebDAV 云端同步
 
-**版本**：v0.4.8　｜　**最低系统**：Android 12（API 31）
+**版本**：v0.4.9　｜　**最低系统**：Android 12（API 31）
 
 [English](README.en.md) ｜ [繁體中文](README.zh-TW.md)
 
@@ -15,6 +15,16 @@
 - 每笔记录包含：金额、分类、付款方式、日期、备注
 - 支持付款方式：微信 / 支付宝 / 现金 / 银行卡等
 - 点击记录进入编辑页，数据自动回填，右上角可删除记录
+
+### 🔁 订阅与定期收入
+- 记账页切换到「支出 / 订阅」或「收入 / 定期收入」，选择周期后保存即记下首期账目
+- 支持 5 种周期：每周、每月、每年、每 30 日、每 360 日
+- 到达周期时自动在账本写入一笔对应类型的记录；只记当前到期的一期，不补记错过的历史期数
+- 月度按首期「日」固定每月同一天（如 31 日在短月记月末、次月回到 31 日）；年度 2/29 起算时在无 2/29 的年份记 2/28
+- 设置 → 订阅与定期收入可进入**管理页**：按全部 / 订阅 / 定期收入筛选，编辑金额、下次收/付款日期、周期、分类、收/付款方式与备注，暂停/恢复或终止规则
+- 修改日期会同步调整后续每期的收/付款日；若所选日期已过，则从下一周期开始，编辑本身不会立即入账
+- 自动生成的账目与普通账目完全一致，不做特殊标记；终止规则后已生成的账目保留
+- 规则随备份 `recurring_rules.csv` 一起导出/导入（含暂停状态）
 
 ### 🏦 储蓄
 - 独立储蓄管理模块，追踪银行账户实际存款
@@ -46,13 +56,14 @@
 ### ⚙️ 设置
 | 功能 | 说明 |
 |------|------|
-| 密码保护 | 设置 4 位以上数字/字母密码，下次启动需验证 |
+| 密码保护 | 设置至少 6 位数字/字母密码，下次启动需验证 |
 | 生物识别 | 支持指纹 / 面容解锁（硬件不支持时自动隐藏），关闭时需密码验证 |
 | 数据库加密 | SQLCipher AES-256 全库加密，密钥由 Android Keystore 托管 |
 | WebDAV 云同步 | 配置私有云服务器，账目自动备份到云端并保留历史版本（支持 HTTP / HTTPS） |
 | WebDAV 安全 | 服务器证书默认严格校验；自签名证书需在配置中显式开启信任。HTTP 允许使用但会以明文传输凭据，界面会给出提示 |
-| 数据导出/导入 | 加密 ZIP 格式，支持完整数据迁移，密码与应用锁统一 |
+| 数据导出/导入 | 加密 ZIP 格式，支持完整数据迁移（含订阅规则 `recurring_rules.csv`），密码与应用锁统一 |
 | 导出日志 | 导出运行日志文本，便于排查同步问题 |
+| 订阅与定期收入 | 管理页查看 / 编辑 / 暂停 / 终止自动记账规则 |
 | 分类管理 | 查看 / 删除自定义分类（删除前提示该分类下的记录数） |
 | 语言切换 | 简体中文 / 繁體中文 / English / 跟随系统 |
 | 主题模式 | 浅色 / 深色 / 跟随系统 |
@@ -165,6 +176,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 | 版本 | 说明 |
 |------|------|
+| v0.4.9 | **订阅与定期收入 + 16KB 页对齐**：支出新增「订阅」、收入新增「定期收入」，支持每周/每月/每年/每30日/每360日周期，到期自动记账且只记当前一期不补历史；新增独立管理页，可调整金额、下次收/付款日期、周期、分类、收/付款方式与备注，支持暂停/恢复与终止；月订阅月末与 2/29 按锚点日收敛；备份 `recurring_rules.csv` 含规则与暂停状态；统一密码最小长度为 6 位并修正文案；迁移至 sqlcipher-android 并关闭旧式 .so 压缩打包，解决 Android 16KB 页对齐提示 |
 | v0.4.8 | **版本号显示修复 + CI 稳定性**：修复启动页与关于页把版本号显示成 `vv0.4.7` 的双 v 前缀（`versionName` 本身已带 v 前缀，UI 又拼了一次），新增统一的 `AppVersion` 工具类并补充单元测试；修复 GitHub Actions 因阿里云镜像对 KSP 插件返回 502 而失败的问题（Gradle 遇 5xx 会直接中止解析，改用 `exclusiveContent` 将 KSP 独占到官方源）；移除代码审查报告中的本机绝对路径 |
 | v0.4.7 | **代码审查修复（数据安全与准确性）**：修复密码盐 hex 解码吞掉前导零，导致约 1/256 用户设置密码后永久无法解锁（附 5000 次随机盐往返回归测试）；修复金额用 `Double` 换算静默少记 1 分（如 19.99 记成 19.98）；修复保存按钮一次误点后永久失效；修复数据导入/云恢复后应用崩溃退出（根因是 SQLCipher `SupportFactory` 首次打开后会清除内存密钥，不可复用）；修复导入导出中备注含换行导致记录被拆行、旧格式记录被静默丢弃；WebDAV 恢复 TLS 证书校验（自签证书改为需显式开启信任并二次确认）；账目行新增付款方式展示（v0.4.6 引入但一直未显示）；修复英文界面预置收付款方式重复出现；统一三处日期选择器时区；修复搜索收集器泄漏与年份列表不刷新；移除无用存储权限并关闭数据备份；新增 GitHub Actions CI 与 Room schema 导出 |
 | v0.4.6 | **代码审查修复 + 自定义收/付款方式**：修复搜索结果不更新问题（Flow改为collect）；数据导入添加事务保护；同步时密码存储损坏时主动报错；EncryptedSharedPreferences实例缓存优化；getAllYears改为suspend；SimpleDateFormat提取为顶层常量；年份选择增加边界保护；密码最小长度从4位改为6位；hexToBytes有符号字节修复；WorkManager同步策略改为UPDATE；AppLogger流式读写；MainViewModel lazy初始化优化；**新增自定义收/付款方式功能**，支持添加、删除、导入导出备份 |
@@ -192,12 +204,13 @@ app/src/main/java/com/simplebookkeeper/
 ├── crypto/
 │   └── DatabaseEncryption.kt   # SQLCipher 密钥管理（Android Keystore）
 ├── data/
-│   ├── AppDatabase.kt         # Room 数据库（Transaction + Category + Saving）
+│   ├── AppDatabase.kt         # Room 数据库（Transaction + Category + Saving + PaymentMethod + RecurringRule，v8）
 │   ├── DatabaseManager.kt     # 数据库管理器
-│   ├── DataExporter.kt        # 加密 ZIP 导入/导出
-│   ├── dao/                   # TransactionDao, CategoryDao, SavingDao
-│   ├── model/                 # Transaction, Category, Saving
-│   └── repository/            # TransactionRepository, SavingRepository, SettingsRepository
+│   ├── DataExporter.kt        # 加密 ZIP 导入/导出（含 recurring_rules.csv）
+│   ├── RecurringTransactionProcessor.kt  # 到期订阅 / 定期收入自动记账
+│   ├── dao/                   # TransactionDao, CategoryDao, SavingDao, RecurringRuleDao
+│   ├── model/                 # Transaction, Category, Saving, RecurringRule
+│   └── repository/            # TransactionRepository, SavingRepository, SettingsRepository, RecurringRuleRepository
 ├── security/
 │   ├── PasswordManager.kt     # 密码管理
 │   └── BiometricAuth.kt      # 生物识别（生命周期安全处理）
@@ -207,12 +220,13 @@ app/src/main/java/com/simplebookkeeper/
 ├── ui/
 │   ├── MainActivity.kt        # Activity 入口
 │   ├── AppNavigation.kt       # 导航图
-│   ├── screens/               # 页面组件（账本/搜索/统计/储蓄/设置/锁屏/开屏）
+│   ├── screens/               # 页面组件（账本/搜索/统计/储蓄/设置/订阅管理/锁屏/开屏）
 │   ├── components/            # 公共 UI 组件
 │   └── theme/                 # Material3 主题 + ThemeMode + LanguageMode
 ├── util/
 │   ├── AppLogger.kt           # 文件日志
-│   └── LocaleHelper.kt        # 运行时语言切换
+│   ├── LocaleHelper.kt        # 运行时语言切换
+│   └── RecurringSchedule.kt   # 订阅周期日期计算
 └── viewmodel/
     └── MainViewModel.kt       # 主 ViewModel
 ```

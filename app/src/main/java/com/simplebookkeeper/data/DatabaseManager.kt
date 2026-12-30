@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.simplebookkeeper.crypto.DatabaseEncryption
 import com.simplebookkeeper.data.dao.CategoryDao
+import com.simplebookkeeper.data.dao.RecurringRuleDao
 import com.simplebookkeeper.data.dao.SavingDao
 import com.simplebookkeeper.data.dao.TransactionDao
 import com.simplebookkeeper.data.model.Category
@@ -62,6 +63,7 @@ class DatabaseManager(private val context: Context) {
     val transactionDao: TransactionDao get() = _db.transactionDao()
     val savingDao: SavingDao get() = _db.savingDao()
     val paymentMethodDao: com.simplebookkeeper.data.dao.PaymentMethodDao get() = _db.paymentMethodDao()
+    val recurringRuleDao: RecurringRuleDao get() = _db.recurringRuleDao()
 
     val dbFile: File get() = context.getDatabasePath(AppDatabase.DB_NAME)
 

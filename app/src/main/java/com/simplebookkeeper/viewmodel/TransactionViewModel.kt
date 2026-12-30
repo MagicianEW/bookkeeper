@@ -2,11 +2,13 @@ package com.simplebookkeeper.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.room.withTransaction
 import androidx.lifecycle.viewModelScope
 import com.simplebookkeeper.BookkeeperApp
 import com.simplebookkeeper.R
 import com.simplebookkeeper.data.DataExporter
 import com.simplebookkeeper.data.model.Category
+import com.simplebookkeeper.data.model.RecurringRule
 import com.simplebookkeeper.data.model.Transaction
 import com.simplebookkeeper.data.model.TransactionType
 import com.simplebookkeeper.data.repository.SavingRepository
@@ -103,6 +105,28 @@ class TransactionViewModel(application: Application) : AndroidViewModel(applicat
                 AppLogger.i("TransactionVM", "WebDAV disabled, skip sync")
             }
             AppLogger.i("TransactionVM", "调用onDone callback")
+            onDone()
+        }
+    }
+
+    /**
+     * 保存首期账目并创建订阅 / 定期收入规则（单事务，避免只写入其中一项）。
+     * 后续周期由 RecurringWorker / RecurringTransactionProcessor 自动生成。
+     */
+    fun addRecurringTransaction(
+        transaction: Transaction,
+        rule: RecurringRule,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val db = app.dbManager.db
+            db.withTransaction {
+                db.transactionDao().insert(transaction)
+                db.recurringRuleDao().insert(rule)
+            }
+            app.transactionRepository.refreshAvailableYearsCache()
+            val config = app.settingsRepository.webDavConfig.first()
+            if (config.enabled) SyncWorker.syncNow(app)
             onDone()
         }
     }

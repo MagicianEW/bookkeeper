@@ -145,6 +145,15 @@ class MainActivity : AppCompatActivity() {
                             // 正常主界面
                             else -> {
                                 val viewModel: MainViewModel = viewModel()
+                                // 进入主界面时立即补记到期的订阅 / 定期收入，
+                                // 不必等 WorkManager 的下一次周期调度
+                                LaunchedEffect(Unit) {
+                                    try {
+                                        com.simplebookkeeper.data.RecurringTransactionProcessor.processDue(application as BookkeeperApp)
+                                    } catch (e: Exception) {
+                                        com.simplebookkeeper.util.AppLogger.e("MainActivity", "补记自动账目失败", e)
+                                    }
+                                }
                                 AppNavigation(
                                     viewModel = viewModel,
                                     isTablet = isTablet,

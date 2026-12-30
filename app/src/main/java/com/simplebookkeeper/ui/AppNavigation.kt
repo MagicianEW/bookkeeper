@@ -160,7 +160,27 @@ fun MainNavHost(
             SavingsScreen(viewModel = viewModel)
         }
         composable(Screen.Settings.route) {
-            SettingsScreen(viewModel = viewModel)
+            SettingsScreen(
+                viewModel = viewModel,
+                onManageRecurring = { navController.navigate("recurring_management") }
+            )
+        }
+        composable("recurring_management") {
+            RecurringManagementScreen(
+                viewModel = viewModel,
+                onBack = { navController.popBackStack() },
+                onEditRule = { id -> navController.navigate("edit_recurring_rule/$id") }
+            )
+        }
+        composable("edit_recurring_rule/{id}") { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("id")?.toLongOrNull()
+            if (id != null) {
+                EditRecurringRuleScreen(
+                    viewModel = viewModel,
+                    ruleId = id,
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
         composable("add_transaction") {
             AddEditTransactionScreen(

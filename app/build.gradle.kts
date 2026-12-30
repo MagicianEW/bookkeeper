@@ -13,8 +13,8 @@ android {
         applicationId = "com.simplebookkeeper"
         minSdk = 31
         targetSdk = 35
-        versionCode = 408
-        versionName = "v0.4.8"
+        versionCode = 409
+        versionName = "v0.4.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -73,7 +73,9 @@ android {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = true
+            // 关闭 legacy 压缩打包：.so 以 STORED 方式按 16KB 对齐写入 APK，
+            // 满足 Android 15+ 16KB 页大小设备的原生库对齐要求
+            useLegacyPackaging = false
         }
     }
 }
@@ -106,9 +108,10 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.0")
     ksp("androidx.room:room-compiler:2.7.0")
 
-    // SQLCipher (database encryption)
-    implementation("net.zetetic:android-database-sqlcipher:4.5.4")
-    implementation("androidx.sqlite:sqlite-ktx:2.4.0")
+    // SQLCipher (database encryption) — sqlcipher-android 4.6.1+ 支持 16KB 页对齐；
+    // 4.10.0 是兼容 compileSdk 35 的较新版本（4.22.0 要求 compileSdk 36）
+    implementation("net.zetetic:sqlcipher-android:4.10.0")
+    implementation("androidx.sqlite:sqlite-ktx:2.7.0")
 
     // Security
     implementation("androidx.security:security-crypto:1.1.0-alpha06")

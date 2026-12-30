@@ -44,6 +44,9 @@ class TransactionRepository(
      */
     private fun refreshAvailableYearsAfterWrite() = refreshAvailableYears()
 
+    /** 供自动记账（批量直接写 DAO）完成后刷新年份缓存 */
+    fun refreshAvailableYearsCache() = refreshAvailableYears()
+
     // ─── 账目操作 ──────────────────────────────────────────────
 
     suspend fun addTransaction(transaction: Transaction): Long {

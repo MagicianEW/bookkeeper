@@ -2,7 +2,7 @@
 
 > A lightweight, clean, privacy-focused Android personal expense tracker with income/expense management, savings tracking, and WebDAV cloud sync
 
-**Version**: v0.4.8 ｜ **Minimum OS**: Android 12 (API 31)
+**Version**: v0.4.9 ｜ **Minimum OS**: Android 12 (API 31)
 
 [简体中文](README.md) ｜ [繁體中文](README.zh-TW.md)
 
@@ -15,6 +15,16 @@
 - Each entry includes: amount, category, payment method, date, note
 - Payment methods: WeChat / Alipay / Cash / Bank Card, etc.
 - Tap an entry to edit; data auto-fills; delete via top-right button
+
+### 🔁 Subscriptions & Recurring Income
+- On the entry screen choose "Subscription" (expense) or "Recurring income" (income), pick a cycle and save to record the first entry immediately
+- Five cycles: weekly, monthly, yearly, every 30 days, every 360 days
+- When a cycle is due, one transaction of the matching type is added automatically — only the current due period, with no historical catch-up
+- Monthly schedules stay anchored to the original day of month (e.g. the 31st falls on the last day of shorter months, then returns to the 31st); yearly schedules starting on Feb 29 use Feb 28 in non-leap years
+- Settings → Subscriptions & recurring income opens the **management screen**: filter by All / Subscriptions / Recurring income, edit amount, next payment date, cycle, category, payment/collection method and note, or pause/resume/stop a rule
+- Changing the date updates the day of every future cycle; if the chosen date is in the past, the next cycle is used and no entry is created by the edit itself
+- Auto-generated transactions are ordinary ledger entries with no special marker; stopping a rule keeps all entries already created
+- Rules are included in backups as `recurring_rules.csv` (including the paused state)
 
 ### 🏦 Savings
 - Dedicated savings module to track actual bank deposits
@@ -46,13 +56,14 @@
 ### ⚙️ Settings
 | Feature | Description |
 |---------|-------------|
-| Password Protection | Set a 4+ digit/letter password; required on next launch |
+| Password Protection | Set a password of at least 6 characters; required on next launch |
 | Biometric Auth | Fingerprint / face unlock (auto-hidden if hardware unsupported); password required to disable |
 | Database Encryption | SQLCipher AES-256 full-database encryption; keys managed by Android Keystore |
 | WebDAV Cloud Sync | Configure your private cloud server for automatic ledger backup (HTTP / HTTPS supported) |
 | WebDAV Security | Server certificates are strictly verified by default; self-signed certificates require explicitly enabling trust. Plain HTTP is allowed but transmits credentials in cleartext, and the UI warns when it is used |
-| Data Export/Import | Encrypted ZIP format; supports full data migration; password unified with app lock |
+| Data Export/Import | Encrypted ZIP format; supports full data migration (including `recurring_rules.csv`); password unified with app lock |
 | Export Logs | Export runtime logs for troubleshooting sync issues |
+| Subscriptions & Recurring Income | Management screen to view / edit / pause / stop automatic entry rules |
 | Category Management | View / delete custom categories |
 | Language Switch | Simplified Chinese / Traditional Chinese / English / Follow System |
 | Theme Mode | Light / Dark / Follow System |
@@ -164,6 +175,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 | Version | Notes |
 |---------|-------|
+| v0.4.9 | **Subscriptions & recurring income + 16 KB page alignment**: Added "Subscription" for expenses and "Recurring income" for income, with weekly / monthly / yearly / every-30-days / every-360-days cycles, automatic entry for the current period only (no historical catch-up), and a dedicated management screen to edit amount, next payment date, cycle, category, method and note, plus pause/resume/stop; month-end and Feb 29 anchoring; `recurring_rules.csv` backup with paused state; unified 6-character minimum password length and fixed the label; migrated to sqlcipher-android and disabled legacy compressed .so packaging to resolve Android 16 KB page-size warnings |
 | v0.4.8 | **Version display fix + CI stability**: Fixed the splash screen and about dialog showing the version as `vv0.4.7` with a duplicated "v" prefix (`versionName` already carries the prefix and the UI prepended another one); added a unified `AppVersion` utility with unit tests; fixed the GitHub Actions build failing on KSP plugin resolution because the Aliyun mirror returned 502 (Gradle aborts resolution on 5xx, so the KSP group is now claimed via `exclusiveContent` from the official repositories); removed local absolute paths from the code review report |
 | v0.4.7 | **Code review fixes (data safety & accuracy)**: Fixed password salt hex decoding dropping leading zero bytes, which permanently locked out roughly 1 in 256 users after setting a password (covered by a 5000-iteration random salt round-trip test); fixed amount conversion silently losing one cent via `Double` (19.99 was recorded as 19.98); fixed the save button becoming permanently dead after a single mis-tap; fixed the app crashing on data import / cloud restore (root cause: SQLCipher's `SupportFactory` clears the in-memory passphrase after the first open and must not be reused); fixed records being split across lines on export/import when a note contains a newline, and legacy-format records being silently dropped; restored TLS certificate verification for WebDAV (self-signed certificates now require explicitly enabling trust with a confirmation prompt); each ledger row now shows its payment method (introduced in v0.4.6 but never displayed); fixed duplicate preset payment methods in the English UI; unified the timezone handling of all three date pickers; fixed the search collector leak and the year list not refreshing; removed unused storage permissions and disabled data backup; added GitHub Actions CI and Room schema export |
 | v0.4.6 | **Code review fixes + Custom payment/collection methods**: Fixed search results not updating (Flow→collect); added transaction protection for data import; fail-fast when password storage is unavailable during sync; cached EncryptedSharedPreferences instance; getAllYears changed to suspend; extracted SimpleDateFormat as top-level constants; added year selection boundary protection; min password length increased from 4 to 6; fixed hexToBytes signed byte issue; WorkManager sync policy changed to UPDATE; AppLogger streaming I/O; MainViewModel lazy initialization optimization; **Added custom payment/collection method management** with add, delete, and import/export backup support |
@@ -191,12 +203,13 @@ app/src/main/java/com/simplebookkeeper/
 ├── crypto/
 │   └── DatabaseEncryption.kt   # SQLCipher key management (Android Keystore)
 ├── data/
-│   ├── AppDatabase.kt         # Room database (Transaction + Category + Saving)
+│   ├── AppDatabase.kt         # Room database (Transaction + Category + Saving + PaymentMethod + RecurringRule, v8)
 │   ├── DatabaseManager.kt     # Database manager
-│   ├── DataExporter.kt        # Encrypted ZIP import/export
-│   ├── dao/                   # TransactionDao, CategoryDao, SavingDao
-│   ├── model/                 # Transaction, Category, Saving
-│   └── repository/            # TransactionRepository, SavingRepository, SettingsRepository
+│   ├── DataExporter.kt        # Encrypted ZIP import/export (including recurring_rules.csv)
+│   ├── RecurringTransactionProcessor.kt  # Due subscription / recurring income processor
+│   ├── dao/                   # TransactionDao, CategoryDao, SavingDao, RecurringRuleDao
+│   ├── model/                 # Transaction, Category, Saving, RecurringRule
+│   └── repository/            # TransactionRepository, SavingRepository, SettingsRepository, RecurringRuleRepository
 ├── security/
 │   ├── PasswordManager.kt     # Password management
 │   └── BiometricAuth.kt      # Biometric auth (lifecycle-safe handling)
@@ -206,12 +219,13 @@ app/src/main/java/com/simplebookkeeper/
 ├── ui/
 │   ├── MainActivity.kt        # Activity entry
 │   ├── AppNavigation.kt       # Navigation graph
-│   ├── screens/               # Screen composables (Ledger/Search/Statistics/Savings/Settings/Lock/Splash)
+│   ├── screens/               # Screen composables (Ledger/Search/Statistics/Savings/Settings/Recurring/Lock/Splash)
 │   ├── components/            # Shared UI components
 │   └── theme/                 # Material3 theme + ThemeMode + LanguageMode
 ├── util/
 │   ├── AppLogger.kt           # File logging
-│   └── LocaleHelper.kt        # Runtime language switching
+│   ├── LocaleHelper.kt        # Runtime language switching
+│   └── RecurringSchedule.kt   # Recurring cycle date calculation
 └── viewmodel/
     └── MainViewModel.kt       # Main ViewModel
 ```

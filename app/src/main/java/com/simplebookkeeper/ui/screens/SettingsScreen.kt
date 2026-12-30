@@ -52,7 +52,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: MainViewModel
+    viewModel: MainViewModel,
+    onManageRecurring: () -> Unit
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as BookkeeperApp
@@ -108,6 +109,7 @@ fun SettingsScreen(
     var isSyncing by remember { mutableStateOf(false) }
 
     val allCategories by viewModel.allCategories.collectAsState()
+    val recurringRules by viewModel.recurringRules.collectAsState()
 
     // 自定义支付/收款方式列表
     var customPaymentMethods by remember { mutableStateOf<List<PaymentMethodEntity>>(emptyList()) }
@@ -528,6 +530,21 @@ fun SettingsScreen(
                         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
                         exportLogLauncher.launch("bookkeeper_log_$timestamp.txt")
                     }
+                )
+            }
+
+            // ——— 订阅与定期收入 ———
+            item { SettingsSectionHeader(stringResource(R.string.recurring_management)) }
+            item {
+                SettingsItem(
+                    icon = Icons.Default.EventRepeat,
+                    title = stringResource(R.string.recurring_manage_entry),
+                    subtitle = if (recurringRules.isEmpty()) {
+                        stringResource(R.string.recurring_no_rules)
+                    } else {
+                        stringResource(R.string.recurring_manage_subtitle, recurringRules.size)
+                    },
+                    onClick = onManageRecurring
                 )
             }
 

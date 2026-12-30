@@ -4,7 +4,7 @@ import android.content.Context
 import android.util.Base64
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import net.sqlcipher.database.SupportFactory
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.security.SecureRandom
 
 /**
@@ -14,6 +14,11 @@ import java.security.SecureRandom
  * 数据库通过 SQLCipher SupportFactory 实现透明加密
  */
 class DatabaseEncryption(context: Context) {
+
+    init {
+        // sqlcipher-android 要求在任何数据库操作前显式加载 native 库
+        System.loadLibrary("sqlcipher")
+    }
 
     private val masterKey = MasterKey.Builder(context)
         .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -44,6 +49,6 @@ class DatabaseEncryption(context: Context) {
         return newKey
     }
 
-    /** 创建 SQLCipher SupportFactory，传给 Room databaseBuilder */
-    fun getSupportFactory(): SupportFactory = SupportFactory(getOrCreateKey())
+    /** 创建 SQLCipher SupportOpenHelperFactory，传给 Room databaseBuilder */
+    fun getSupportFactory(): SupportOpenHelperFactory = SupportOpenHelperFactory(getOrCreateKey())
 }

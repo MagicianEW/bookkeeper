@@ -2,8 +2,10 @@ package com.simplebookkeeper.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.simplebookkeeper.BookkeeperApp
 import com.simplebookkeeper.data.model.Category
+import com.simplebookkeeper.data.model.RecurringRule
 import com.simplebookkeeper.data.model.PaymentMethodEntity
 import com.simplebookkeeper.data.model.Saving
 import com.simplebookkeeper.data.model.SavingType
@@ -11,8 +13,12 @@ import com.simplebookkeeper.data.model.Transaction
 import com.simplebookkeeper.data.model.TransactionType
 import com.simplebookkeeper.data.repository.WebDavConfig
 import com.simplebookkeeper.sync.SyncResult
+import com.simplebookkeeper.util.RecurringSchedule
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.util.Date
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -31,18 +37,59 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val categoriesMap: StateFlow<Map<Long, Category>> = transactionVM.categoriesMap
     val availableYears: StateFlow<List<String>> = transactionVM.availableYears
     val monthlyTransactions: StateFlow<List<Transaction>> = transactionVM.monthlyTransactions
+    private val app = application as BookkeeperApp
+
     val searchState = transactionVM.searchState
     val savingsBalance: StateFlow<Long> = savingsVM.savingsBalance
     val allSavings: StateFlow<List<Saving>> = savingsVM.allSavings
     val syncStatus: StateFlow<String?> = syncVM.syncStatus
+    val recurringRules: StateFlow<List<RecurringRule>> =
+        app.recurringRuleRepository.getAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun setDisplayMonth(year: Int, month: Int) = transactionVM.setDisplayMonth(year, month)
 
     fun addTransaction(transaction: Transaction, onDone: () -> Unit = {}) =
         transactionVM.addTransaction(transaction, onDone)
 
+    fun addRecurringTransaction(transaction: Transaction, rule: RecurringRule, onDone: () -> Unit = {}) =
+        transactionVM.addRecurringTransaction(transaction, rule, onDone)
+
     fun updateTransaction(transaction: Transaction, onDone: () -> Unit = {}) =
         transactionVM.updateTransaction(transaction, onDone)
+
+    fun setRecurringRulePaused(rule: RecurringRule, paused: Boolean) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val updated = if (paused) {
+                rule.copy(isPaused = true, updatedAt = now)
+            } else {
+                // 恢复时对齐到严格晚于今天的下一个周期，跳过暂停期间的所有期数
+                rule.copy(
+                    isPaused = false,
+                    nextDueDate = RecurringSchedule.nextDueDateAfter(rule.cycle, rule.startDate, now),
+                    updatedAt = now
+                )
+            }
+            app.recurringRuleRepository.update(updated)
+        }
+    }
+
+    fun updateRecurringRule(rule: RecurringRule, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            app.recurringRuleRepository.update(rule.copy(updatedAt = System.currentTimeMillis()))
+            onDone()
+        }
+    }
+
+    suspend fun getRecurringRuleById(id: Long): RecurringRule? =
+        app.recurringRuleRepository.getById(id)
+
+    fun deleteRecurringRule(rule: RecurringRule) {
+        viewModelScope.launch {
+            app.recurringRuleRepository.delete(rule)
+        }
+    }
 
     fun deleteTransaction(transaction: Transaction) = transactionVM.deleteTransaction(transaction)
 

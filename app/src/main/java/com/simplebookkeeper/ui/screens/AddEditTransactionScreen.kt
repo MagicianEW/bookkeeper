@@ -30,7 +30,10 @@ import com.simplebookkeeper.R
 import com.simplebookkeeper.data.model.Category
 import com.simplebookkeeper.data.model.PaymentMethod
 import com.simplebookkeeper.data.model.PaymentMethodEntity
+import com.simplebookkeeper.data.model.RecurringCycle
+import com.simplebookkeeper.data.model.RecurringRule
 import com.simplebookkeeper.util.AppLogger
+import com.simplebookkeeper.util.RecurringSchedule
 import com.simplebookkeeper.util.DateTimeUtils
 import com.simplebookkeeper.util.Money
 import com.simplebookkeeper.data.model.Transaction
@@ -78,10 +81,14 @@ fun AddEditTransactionScreen(
     var showAddMethodDialog by remember { mutableStateOf(false) }
     var newMethodName by remember { mutableStateOf("") }
 
+    // 订阅 / 定期收入（仅新增模式可选；编辑单笔记录时不改动规则）
+    var isRecurring by remember { mutableStateOf(false) }
+    var recurringCycle by remember { mutableStateOf(RecurringCycle.MONTH) }
+
     val listState = rememberLazyListState()
     var noteFieldFocused by remember { mutableStateOf(false) }
-    val noteItemIndex = 13
-    LaunchedEffect(noteFieldFocused) {
+    val noteItemIndex = if (isRecurring) 23 else 18
+    LaunchedEffect(noteFieldFocused, isRecurring) {
         if (noteFieldFocused) {
             listState.animateScrollToItem(noteItemIndex)
         }
@@ -194,6 +201,8 @@ fun AddEditTransactionScreen(
                         onClick = {
                             selectedType = TransactionType.EXPENSE
                             selectedCategoryId = 0L
+                            isRecurring = false
+                            recurringCycle = RecurringCycle.MONTH
                         }
                     )
                     Spacer(modifier = Modifier.width(16.dp))
@@ -204,6 +213,8 @@ fun AddEditTransactionScreen(
                         onClick = {
                             selectedType = TransactionType.INCOME
                             selectedCategoryId = 0L
+                            isRecurring = false
+                            recurringCycle = RecurringCycle.MONTH
                         }
                     )
                 }
@@ -350,6 +361,103 @@ fun AddEditTransactionScreen(
                 }
             }
 
+            if (!isEditMode) {
+                item { Spacer(modifier = Modifier.height(12.dp)) }
+
+                item {
+                    Text(
+                        stringResource(R.string.recurring_mode),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                item { Spacer(modifier = Modifier.height(8.dp)) }
+
+                item {
+                    val normalLabel = if (selectedType == TransactionType.INCOME) {
+                        stringResource(R.string.normal_income)
+                    } else {
+                        stringResource(R.string.normal_expense)
+                    }
+                    val recurringLabel = if (selectedType == TransactionType.INCOME) {
+                        stringResource(R.string.recurring_income)
+                    } else {
+                        stringResource(R.string.recurring_expense)
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = !isRecurring,
+                            onClick = { isRecurring = false },
+                            label = { Text(normalLabel, fontSize = 12.sp) }
+                        )
+                        FilterChip(
+                            selected = isRecurring,
+                            onClick = { isRecurring = true },
+                            label = { Text(recurringLabel, fontSize = 12.sp) }
+                        )
+                    }
+                }
+
+                if (isRecurring) {
+                    item { Spacer(modifier = Modifier.height(12.dp)) }
+
+                    item {
+                        Text(
+                            if (selectedType == TransactionType.INCOME) {
+                                stringResource(R.string.recurring_cycle_income)
+                            } else {
+                                stringResource(R.string.recurring_cycle_expense)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    item { Spacer(modifier = Modifier.height(8.dp)) }
+
+                    item {
+                        val cycles = listOf(
+                            RecurringCycle.WEEK to R.string.cycle_week,
+                            RecurringCycle.MONTH to R.string.cycle_month,
+                            RecurringCycle.YEAR to R.string.cycle_year,
+                            RecurringCycle.DAYS30 to R.string.cycle_30_days,
+                            RecurringCycle.DAYS360 to R.string.cycle_360_days
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            cycles.forEach { (cycle, labelRes) ->
+                                FilterChip(
+                                    selected = recurringCycle == cycle,
+                                    onClick = { recurringCycle = cycle },
+                                    label = { Text(stringResource(labelRes), fontSize = 12.sp) }
+                                )
+                            }
+                        }
+                    }
+
+                    item {
+                        Text(
+                            text = if (selectedType == TransactionType.INCOME) {
+                                stringResource(R.string.recurring_hint_income)
+                            } else {
+                                stringResource(R.string.recurring_hint_expense)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
+                }
+            }
+
             item { Spacer(modifier = Modifier.height(12.dp)) }
 
             item {
@@ -399,7 +507,24 @@ fun AddEditTransactionScreen(
                                        else System.currentTimeMillis()
                         )
                         AppLogger.i("AddEditTxScreen", "准备保存: type=$selectedType, amount=$amountFen, categoryId=$selectedCategoryId, date=$selectedDate")
-                        if (isEditMode) {
+                        if (isRecurring && !isEditMode) {
+                            val anchor = RecurringSchedule.startOfLocalDay(selectedDate.time)
+                            val rule = RecurringRule(
+                                type = selectedType,
+                                amount = amountFen,
+                                categoryId = selectedCategoryId,
+                                paymentMethod = selectedPayment,
+                                customPaymentMethod = selectedCustomMethod,
+                                note = note.trim(),
+                                cycle = recurringCycle,
+                                startDate = anchor,
+                                nextDueDate = RecurringSchedule.nextDueDate(recurringCycle, anchor, anchor)
+                            )
+                            viewModel.addRecurringTransaction(transaction, rule) {
+                                AppLogger.i("AddEditTxScreen", "addRecurring完成，触发onBack")
+                                onBack()
+                            }
+                        } else if (isEditMode) {
                             viewModel.updateTransaction(transaction) {
                                 AppLogger.i("AddEditTxScreen", "update完成，触发onBack")
                                 onBack()

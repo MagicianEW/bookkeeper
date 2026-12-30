@@ -141,7 +141,7 @@
     <string name="please_configure_webdav">Please configure and enable WebDAV first</string>
     <string name="import_success">✅ Import successful, please restart the app</string>
     <string name="import_failed">❌ Import failed, invalid file format</string>
-    <string name="new_password">New password (at least 4 chars)</string>
+    <string name="new_password">New password (at least 6 chars)</string>
     <string name="password_min_length">Password must be at least 6 characters</string>
     <string name="confirm_password">Confirm password</string>
     <string name="password_mismatch">Passwords do not match</string>
@@ -286,4 +286,36 @@
     <!-- Payment method subtitle inside a ledger row -->
     <string name="payment_method_short">Paid: %1$s</string>
     <string name="collection_method_short">Received: %1$s</string>
+
+    <!-- Subscriptions and recurring income -->
+    <string name="recurring_mode">Entry mode</string>
+    <string name="normal_expense">One-time expense</string>
+    <string name="normal_income">One-time income</string>
+    <string name="recurring_expense">Subscription</string>
+    <string name="recurring_income">Recurring income</string>
+    <string name="recurring_cycle_expense">Subscription cycle</string>
+    <string name="recurring_cycle_income">Recurring cycle</string>
+    <string name="cycle_week">Weekly</string>
+    <string name="cycle_month">Monthly</string>
+    <string name="cycle_year">Yearly</string>
+    <string name="cycle_30_days">Every 30 days</string>
+    <string name="cycle_360_days">Every 360 days</string>
+    <string name="recurring_hint_expense">A transaction will be recorded automatically each cycle. You can pause or stop it in Settings.</string>
+    <string name="recurring_hint_income">A transaction will be recorded automatically each cycle. You can pause or stop it in Settings.</string>
+    <string name="recurring_management">Subscriptions &amp; recurring income</string>
+    <string name="recurring_no_rules">No subscriptions or recurring income</string>
+    <string name="recurring_delete_confirm_title">Stop automatic entry</string>
+    <string name="recurring_delete_confirm">No further entries will be created. Already recorded transactions will be kept. Continue?</string>
+    <string name="recurring_next_due">Next entry: %1$s</string>
+    <string name="recurring_pause">Pause automatic entry</string>
+    <string name="recurring_resume">Resume automatic entry</string>
+    <string name="recurring_paused">Paused (resumes on the next cycle)</string>
+    <string name="edit">Edit</string>
+    <string name="recurring_filter_all">All</string>
+    <string name="recurring_manage_entry">Manage subscriptions &amp; recurring income</string>
+    <string name="recurring_manage_subtitle">%1$d rule(s) - edit amount, payment date and cycle</string>
+    <string name="recurring_edit_title">Edit subscription / recurring income</string>
+    <string name="recurring_next_payment_date">Next payment date</string>
+    <string name="recurring_edit_date_hint">Changing the date updates the day of every future cycle. If the chosen date is in the past, the next cycle will be used.</string>
+    <string name="recurring_stop">Stop</string>
 </resources>

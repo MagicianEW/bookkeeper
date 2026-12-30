@@ -11,11 +11,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import com.simplebookkeeper.data.dao.CategoryDao
 import com.simplebookkeeper.data.dao.PaymentMethodDao
+import com.simplebookkeeper.data.dao.RecurringRuleDao
 import com.simplebookkeeper.data.dao.SavingDao
 import com.simplebookkeeper.data.dao.TransactionDao
 import com.simplebookkeeper.data.model.Category
 import com.simplebookkeeper.data.model.Converters
 import com.simplebookkeeper.data.model.PaymentMethodEntity
+import com.simplebookkeeper.data.model.RecurringRule
 import com.simplebookkeeper.data.model.Saving
 import com.simplebookkeeper.data.model.Transaction
 import com.simplebookkeeper.data.model.TransactionType
@@ -29,10 +31,12 @@ import kotlinx.coroutines.launch
  * 合并原 MetaDatabase + YearDatabase 为单一 bookkeeper.db
  * version 3: 新增 savings 表
  * version 4: 新增 payment_methods 表 + transactions.customPaymentMethod 字段
+ * version 7: 新增 recurring_rules 表（订阅 / 定期收入）
+ * version 8: recurring_rules 新增 isPaused 字段（暂停状态）
  */
 @Database(
-    entities = [Transaction::class, Category::class, Saving::class, PaymentMethodEntity::class],
-    version = 6,
+    entities = [Transaction::class, Category::class, Saving::class, PaymentMethodEntity::class, RecurringRule::class],
+    version = 8,
     // 打开 schema 导出：Room 才能在迁移时校验表结构，
     // 后续加版本也能用 MigrationTestHelper 回归测试
     exportSchema = true
@@ -44,6 +48,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun savingDao(): SavingDao
     abstract fun paymentMethodDao(): PaymentMethodDao
+    abstract fun recurringRuleDao(): RecurringRuleDao
 
     companion object {
         const val DB_NAME = "bookkeeper.db"
@@ -122,6 +127,31 @@ abstract class AppDatabase : RoomDatabase() {
                         override fun migrate(db: SupportSQLiteDatabase) {
                             // 将"微信支付"修正为"微信"，与 FilterChip 枚举标签一致
                             db.execSQL("UPDATE payment_methods SET name = '微信' WHERE name = '微信支付'")
+                        }
+                    })
+                    .addMigrations(object : Migration(6, 7) {
+                        override fun migrate(db: SupportSQLiteDatabase) {
+                            db.execSQL("""
+                                CREATE TABLE IF NOT EXISTS recurring_rules (
+                                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                                    type TEXT NOT NULL,
+                                    amount INTEGER NOT NULL,
+                                    categoryId INTEGER NOT NULL,
+                                    paymentMethod TEXT NOT NULL,
+                                    customPaymentMethod TEXT,
+                                    note TEXT NOT NULL,
+                                    cycle TEXT NOT NULL,
+                                    startDate INTEGER NOT NULL,
+                                    nextDueDate INTEGER NOT NULL,
+                                    createdAt INTEGER NOT NULL,
+                                    updatedAt INTEGER NOT NULL
+                                )
+                            """.trimIndent())
+                        }
+                    })
+                    .addMigrations(object : Migration(7, 8) {
+                        override fun migrate(db: SupportSQLiteDatabase) {
+                            db.execSQL("ALTER TABLE recurring_rules ADD COLUMN isPaused INTEGER NOT NULL DEFAULT 0")
                         }
                     })
                     .build()

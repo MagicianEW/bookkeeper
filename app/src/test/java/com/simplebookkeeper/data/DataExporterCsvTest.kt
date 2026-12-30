@@ -1,6 +1,8 @@
 package com.simplebookkeeper.data
 
+import com.simplebookkeeper.data.model.RecurringCycle
 import com.simplebookkeeper.data.model.Transaction
+import com.simplebookkeeper.data.model.TransactionType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -135,5 +137,56 @@ class DataExporterCsvTest {
         val txs = DataExporter.parseTransactionsCsv(csv)
         assertEquals("坏行应被跳过，好行仍要保留", 1, txs.size)
         assertEquals("好行", txs[0].note)
+    }
+
+    // ── 订阅 / 定期收入规则 CSV ────────────────────────────────────
+
+    @Test
+    fun testParseRecurringRules_roundTripWithNewlineNote() {
+        val note = "视频会员\n自动续费, \"月付\""
+        val csv =
+            "id,type,amount,categoryId,paymentMethod,customPaymentMethod,note,cycle,startDate,nextDueDate,createdAt,updatedAt\n" +
+            "7,EXPENSE,2500,3,ALIPAY,,${DataExporter.escapeCsv(note)},MONTH,1700000000000,1702592000000,1700000000000,1700000000000\n" +
+            "8,INCOME,800000,1,BANK_CARD,工资卡,每月工资,YEAR,1700000000000,1735689600000,1700000000000,1700000000000\n" +
+            "9,EXPENSE,9900,3,WECHAT,,每30日会员,DAYS30,1700000000000,1702592000000,1700000000000,1700000000000,1\n" +
+            "10,EXPENSE,36000,3,ALIPAY,,每360日保险,DAYS360,1700000000000,1729856000000,1700000000000,1700000000000\n"
+
+        val rules = DataExporter.parseRecurringRulesCsv(csv)
+        assertEquals(4, rules.size)
+        assertEquals(7L, rules[0].id)
+        assertEquals(TransactionType.EXPENSE, rules[0].type)
+        assertEquals(2500L, rules[0].amount)
+        assertEquals(RecurringCycle.MONTH, rules[0].cycle)
+        assertEquals(note, rules[0].note)
+        assertEquals(RecurringCycle.YEAR, rules[1].cycle)
+        assertEquals("工资卡", rules[1].customPaymentMethod)
+        assertEquals(RecurringCycle.DAYS30, rules[2].cycle)
+        assertEquals(true, rules[2].isPaused)
+        assertEquals(RecurringCycle.DAYS360, rules[3].cycle)
+    }
+
+    @Test
+    fun testParseRecurringRules_invalidCycleSkipped() {
+        val csv =
+            "id,type,amount,categoryId,paymentMethod,customPaymentMethod,note,cycle,startDate,nextDueDate,createdAt,updatedAt\n" +
+            "1,EXPENSE,100,1,CASH,,坏行,DECADE,1000,2000,1000,1000\n" +
+            "2,EXPENSE,200,1,CASH,,好行,WEEK,1000,1600,1000,1000\n"
+        val rules = DataExporter.parseRecurringRulesCsv(csv)
+        assertEquals(1, rules.size)
+        assertEquals(RecurringCycle.WEEK, rules[0].cycle)
+    }
+
+    @Test
+    fun testParseRecurringRules_isPausedColumnAndLegacyCompatibility() {
+        val csv =
+            "id,type,amount,categoryId,paymentMethod,customPaymentMethod,note,cycle,startDate,nextDueDate,createdAt,updatedAt,isPaused\n" +
+            "1,EXPENSE,100,1,CASH,,暂停的订阅,MONTH,1000,2000,1000,1000,1\n" +
+            "2,EXPENSE,200,1,CASH,,正常订阅,WEEK,1000,1600,1000,1000,0\n" +
+            "3,EXPENSE,300,1,CASH,,旧备份包,MONTH,1000,2000,1000,1000\n"
+        val rules = DataExporter.parseRecurringRulesCsv(csv)
+        assertEquals(3, rules.size)
+        assertEquals(true, rules[0].isPaused)
+        assertEquals(false, rules[1].isPaused)
+        assertEquals("旧备份包缺少 isPaused 列默认未暂停", false, rules[2].isPaused)
     }
 }

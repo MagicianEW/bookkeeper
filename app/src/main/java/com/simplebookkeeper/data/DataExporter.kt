@@ -4,6 +4,8 @@ import android.content.Context
 import com.simplebookkeeper.data.model.Category
 import com.simplebookkeeper.data.model.PaymentMethod
 import com.simplebookkeeper.data.model.PaymentMethodEntity
+import com.simplebookkeeper.data.model.RecurringCycle
+import com.simplebookkeeper.data.model.RecurringRule
 import com.simplebookkeeper.data.model.Saving
 import com.simplebookkeeper.data.model.SavingType
 import com.simplebookkeeper.data.model.Transaction
@@ -30,6 +32,7 @@ import java.util.Date
  *   transactions.csv   ← id,type,amount,categoryId,paymentMethod,customPaymentMethod,note,date,createdAt,updatedAt
  *   savings.csv        ← id,type,amount,note,date,createdAt,updatedAt
  *   payment_methods.csv ← id,name,type,isDefault
+ *   recurring_rules.csv ← id,type,amount,categoryId,paymentMethod,customPaymentMethod,note,cycle,startDate,nextDueDate,createdAt,updatedAt,isPaused
  *
  * 加密方式：Zip4j AES-256（标准 ZIP 加密，解压时需输入密码）
  * 不加密时：普通 ZIP，可直接解压查看 CSV
@@ -42,6 +45,7 @@ object DataExporter {
     private const val TRANSACTIONS_CSV = "transactions.csv"
     private const val SAVINGS_CSV = "savings.csv"
     private const val PAYMENT_METHODS_CSV = "payment_methods.csv"
+    private const val RECURRING_RULES_CSV = "recurring_rules.csv"
 
     // ─── 导出 ─────────────────────────────────────────────────
 
@@ -64,8 +68,9 @@ object DataExporter {
                 val transactions = dbManager.transactionDao.getAll()
                 val savings = dbManager.savingDao.getAllSync()
                 val paymentMethods = dbManager.paymentMethodDao.getAllSync()
+                val recurringRules = dbManager.recurringRuleDao.getAllSync()
 
-                AppLogger.i(TAG, "导出: ${categories.size} 分类, ${transactions.size} 交易, ${savings.size} 储蓄, ${paymentMethods.size} 支付方式")
+                AppLogger.i(TAG, "导出: ${categories.size} 分类, ${transactions.size} 交易, ${savings.size} 储蓄, ${paymentMethods.size} 支付方式, ${recurringRules.size} 订阅规则")
 
                 // 删除旧文件，Zip4j 不接受已存在的文件（会抛异常）
                 if (outputFile.exists()) outputFile.delete()
@@ -83,6 +88,7 @@ object DataExporter {
                 val transactionsCsv = writeTransactionsToCsv(transactions).toByteArray(Charsets.UTF_8)
                 val savingsCsv = writeSavingsToCsv(savings).toByteArray(Charsets.UTF_8)
                 val paymentMethodsCsv = writePaymentMethodsToCsv(paymentMethods).toByteArray(Charsets.UTF_8)
+                val recurringRulesCsv = writeRecurringRulesToCsv(recurringRules).toByteArray(Charsets.UTF_8)
 
                 if (isEncrypted) {
                     // 使用 Zip4j AES-256 加密
@@ -109,6 +115,9 @@ object DataExporter {
                     params.fileNameInZip = PAYMENT_METHODS_CSV
                     zipFile.addStream(ByteArrayInputStream(paymentMethodsCsv), params)
 
+                    params.fileNameInZip = RECURRING_RULES_CSV
+                    zipFile.addStream(ByteArrayInputStream(recurringRulesCsv), params)
+
                 } else {
                     // 普通 ZIP，无加密
                     val zipFile = ZipFile(outputFile)
@@ -128,6 +137,9 @@ object DataExporter {
 
                     params.fileNameInZip = PAYMENT_METHODS_CSV
                     zipFile.addStream(ByteArrayInputStream(paymentMethodsCsv), params)
+
+                    params.fileNameInZip = RECURRING_RULES_CSV
+                    zipFile.addStream(ByteArrayInputStream(recurringRulesCsv), params)
                 }
 
                 AppLogger.i(TAG, "导出完成: ${outputFile.length()} bytes, encrypted=$isEncrypted")
@@ -188,8 +200,9 @@ object DataExporter {
                 val transactions = readCsvFromZip(zip, TRANSACTIONS_CSV)?.let { parseTransactionsCsv(it) } ?: emptyList()
                 val savings = readCsvFromZip(zip, SAVINGS_CSV)?.let { parseSavingsCsv(it) } ?: emptyList()
                 val paymentMethods = readCsvFromZip(zip, PAYMENT_METHODS_CSV)?.let { parsePaymentMethodsCsv(it) } ?: emptyList()
+                val recurringRules = readCsvFromZip(zip, RECURRING_RULES_CSV)?.let { parseRecurringRulesCsv(it) } ?: emptyList()
 
-                AppLogger.i(TAG, "导入: ${categories.size} 分类, ${transactions.size} 交易, ${savings.size} 储蓄, ${paymentMethods.size} 支付方式")
+                AppLogger.i(TAG, "导入: ${categories.size} 分类, ${transactions.size} 交易, ${savings.size} 储蓄, ${paymentMethods.size} 支付方式, ${recurringRules.size} 订阅规则")
 
                 // 写入数据库（事务保护，防止部分写入）
                 dbManager.db.withTransaction {
@@ -210,6 +223,9 @@ object DataExporter {
                         dbManager.paymentMethodDao.deleteAllCustom()
                         paymentMethods.forEach { dbManager.paymentMethodDao.insert(it) }
                     }
+                    // 旧导出包没有 recurring_rules.csv，此时按空规则覆盖（与导入的整库覆盖语义一致）
+                    dbManager.recurringRuleDao.deleteAll()
+                    recurringRules.forEach { dbManager.recurringRuleDao.insert(it) }
                 }
 
                 // 注意：这里绝对不能关闭/重建数据库实例。
@@ -297,6 +313,15 @@ object DataExporter {
         sb.appendLine("id,name,type,isDefault")
         for (m in methods) {
             sb.appendLine("${m.id},${escapeCsv(m.name)},${m.type.name},${if (m.isDefault) 1 else 0}")
+        }
+        return sb.toString()
+    }
+
+    private fun writeRecurringRulesToCsv(rules: List<RecurringRule>): String {
+        val sb = StringBuilder()
+        sb.appendLine("id,type,amount,categoryId,paymentMethod,customPaymentMethod,note,cycle,startDate,nextDueDate,createdAt,updatedAt,isPaused")
+        for (r in rules) {
+            sb.appendLine("${r.id},${r.type.name},${r.amount},${r.categoryId},${r.paymentMethod.name},${escapeCsv(r.customPaymentMethod ?: "")},${escapeCsv(r.note)},${r.cycle.name},${r.startDate},${r.nextDueDate},${r.createdAt},${r.updatedAt},${if (r.isPaused) 1 else 0}")
         }
         return sb.toString()
     }
@@ -426,6 +451,48 @@ object DataExporter {
                     name = fields[1],
                     type = type,
                     isDefault = fields[3] == "1"
+                )
+            )
+        }
+        return result
+    }
+
+    internal fun parseRecurringRulesCsv(csv: String): List<RecurringRule> {
+        val result = mutableListOf<RecurringRule>()
+        for (fields in dataRows(csv)) {
+            if (fields.size < 12) {
+                AppLogger.w(TAG, "订阅规则行字段数不足(${fields.size})，已跳过: $fields")
+                continue
+            }
+            val type = try { TransactionType.valueOf(fields[1]) } catch (_: Exception) { null }
+            val amount = fields[2].toLongOrNull()
+            val categoryId = fields[3].toLongOrNull()
+            val paymentMethod = try { PaymentMethod.valueOf(fields[4]) } catch (_: Exception) { null }
+            val cycle = try { RecurringCycle.valueOf(fields[7]) } catch (_: Exception) { null }
+            val startDate = fields[8].toLongOrNull()
+            val nextDueDate = fields[9].toLongOrNull()
+            val createdAt = fields[10].toLongOrNull()
+            if (type == null || amount == null || categoryId == null || paymentMethod == null ||
+                cycle == null || startDate == null || nextDueDate == null || createdAt == null
+            ) {
+                AppLogger.w(TAG, "订阅规则行解析失败，已跳过: $fields")
+                continue
+            }
+            result.add(
+                RecurringRule(
+                    id = fields[0].toLongOrNull() ?: 0,
+                    type = type,
+                    amount = amount,
+                    categoryId = categoryId,
+                    paymentMethod = paymentMethod,
+                    customPaymentMethod = fields[5].ifBlank { null },
+                    note = fields[6],
+                    cycle = cycle,
+                    startDate = startDate,
+                    nextDueDate = nextDueDate,
+                    createdAt = createdAt,
+                    updatedAt = fields[11].toLongOrNull() ?: createdAt,
+                    isPaused = fields.getOrNull(12) == "1"
                 )
             )
         }

@@ -141,7 +141,7 @@
     <string name="please_configure_webdav">请先配置并启用 WebDAV</string>
     <string name="import_success">✅ 导入成功，请重启应用以完成数据迁移</string>
     <string name="import_failed">❌ 导入失败，文件格式不正确</string>
-    <string name="new_password">新密码（至少4位）</string>
+    <string name="new_password">新密码（至少6位）</string>
     <string name="password_min_length">密码至少6位</string>
     <string name="confirm_password">确认密码</string>
     <string name="password_mismatch">两次密码不一致</string>
@@ -286,4 +286,36 @@
     <!-- 账目行内的付款方式副标题 -->
     <string name="payment_method_short">付款：%1$s</string>
     <string name="collection_method_short">收款：%1$s</string>
+
+    <!-- 订阅与定期收入 -->
+    <string name="recurring_mode">记账方式</string>
+    <string name="normal_expense">普通支出</string>
+    <string name="normal_income">普通收入</string>
+    <string name="recurring_expense">订阅</string>
+    <string name="recurring_income">定期收入</string>
+    <string name="recurring_cycle_expense">订阅周期</string>
+    <string name="recurring_cycle_income">定期周期</string>
+    <string name="cycle_week">每周</string>
+    <string name="cycle_month">每月</string>
+    <string name="cycle_year">每年</string>
+    <string name="cycle_30_days">每30日</string>
+    <string name="cycle_360_days">每360日</string>
+    <string name="recurring_hint_expense">保存后将在每个周期自动记一笔支出，可在设置中暂停或停止</string>
+    <string name="recurring_hint_income">保存后将在每个周期自动记一笔收入，可在设置中暂停或停止</string>
+    <string name="recurring_management">订阅与定期收入</string>
+    <string name="recurring_no_rules">暂无订阅或定期收入</string>
+    <string name="recurring_delete_confirm_title">停止自动记账</string>
+    <string name="recurring_delete_confirm">停止后不再自动记账，已生成的账目记录会保留。确定继续吗？</string>
+    <string name="recurring_next_due">下次自动记账：%1$s</string>
+    <string name="recurring_pause">暂停自动记账</string>
+    <string name="recurring_resume">恢复自动记账</string>
+    <string name="recurring_paused">已暂停（恢复后从下一周期开始）</string>
+    <string name="edit">编辑</string>
+    <string name="recurring_filter_all">全部</string>
+    <string name="recurring_manage_entry">管理订阅与定期收入</string>
+    <string name="recurring_manage_subtitle">共 %1$d 条，可调整金额、收/付款日期与周期</string>
+    <string name="recurring_edit_title">编辑订阅 / 定期收入</string>
+    <string name="recurring_next_payment_date">下次收/付款日期</string>
+    <string name="recurring_edit_date_hint">修改日期将同步调整后续每期的收/付款日；若所选日期已过，则从下一周期开始</string>
+    <string name="recurring_stop">终止</string>
 </resources>

@@ -120,7 +120,7 @@ fun FirstLaunchSetPasswordDialog(
             val mismatchError = stringResource(R.string.password_mismatch)
             TextButton(onClick = {
                 when {
-                    password.length < 4 -> error = minLenError
+                    password.length < 6 -> error = minLenError
                     password != confirm -> error = mismatchError
                     else -> onPasswordSet(password)
                 }
