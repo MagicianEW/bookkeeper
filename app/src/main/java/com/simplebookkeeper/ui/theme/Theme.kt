@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// Copyright (c) 2026 MagicianEW
+// Licensed under the MIT + NO CLAUDE License (MITNC-1.0). See LICENSE.
+
 package com.simplebookkeeper.ui.theme
 
 import androidx.compose.material3.MaterialTheme

@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.0
+// Copyright (c) 2026 MagicianEW
+// Licensed under the MIT + NO CLAUDE License (MITNC-1.0). See LICENSE.
+
 // 仓库源策略
 //
 // 背景：阿里云镜像的境外 CDN 节点上有部分构件没同步，对这些路径会返回
